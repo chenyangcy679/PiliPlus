@@ -1,0 +1,61 @@
+name: Build PiliPlus iOS (4K Unlock)
+
+# 用法：fork 本仓库后，进入 Actions -> "Build PiliPlus iOS (4K Unlock)"
+#       -> Run workflow，跑完在本次运行的 Artifacts 里下载 PiliPlus_4K IPA。
+# 这是一台免费的 macOS 云主机（GitHub 提供），无需在本机安装 macOS/Xcode。
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios-4k:
+    name: Build iOS 4K (macOS runner)
+    runs-on: macos-26
+    permissions: write-all
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - name: Set and Extract version
+        shell: pwsh
+        run: lib/scripts/build.ps1
+
+      - name: Apply upstream patch (iOS)
+        shell: pwsh
+        run: lib/scripts/patch.ps1 iOS
+
+      - name: Verify 4K patch present
+        run: |
+          set -e
+          grep -q "playView" lib/grpc/url.dart
+          test -f lib/grpc/playurl.dart
+          grep -q "GrpcPlayUrl.playView" lib/pages/video/controller.dart
+          grep -q "enabled: true" lib/pages/video/widgets/header_control.dart
+          echo "4K patch verified."
+
+      - name: Build iOS (no codesign)
+        run: |
+          set -e
+          flutter build ios --release --no-codesign \
+            --dart-define-from-file=pili_release.json --no-pub
+          ln -sf ./build/ios/iphoneos Payload
+          find Payload/Runner.app/Frameworks -type d -name "*.framework" \
+            -exec codesign --force --sign - \
+              --preserve-metadata=identifier,entitlements {} \;
+          zip -r9 "PiliPlus_4K_ios_${{ env.version }}.ipa" Payload/Runner.app
+
+      - name: Upload 4K IPA
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          name: PiliPlus_4K_IPA
+          path: PiliPlus_4K_ios_*.ipa
