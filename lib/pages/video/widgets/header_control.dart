@@ -834,8 +834,8 @@ class HeaderControlState extends State<HeaderControl>
                           );
                         }
                       },
-                      // 可能包含会员解锁画质
-                      enabled: availableQa.contains(item.quality),
+                      // 4K 解锁：允许选择全部画质（灰度由服务端流列表决定）
+                      enabled: true,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 20,
                       ),

@@ -53,6 +53,10 @@ abstract final class GrpcUrl {
   static const viewunite = '/bilibili.app.viewunite.v1.View';
   static const view = '$viewunite/View';
 
+  // playurl（4K 解锁）
+  static const playurl = '/bilibili.app.playurl.v1.PlayURL';
+  static const playView = '$playurl/PlayView';
+
   // audio
   static const audio = '/bilibili.app.listener.v1.Listener';
   static const audioPlayUrl = '$audio/PlayURL';

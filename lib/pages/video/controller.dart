@@ -10,6 +10,7 @@ import 'package:PiliPlus/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:PiliPlus/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
 import 'package:PiliPlus/grpc/dm.dart';
+import 'package:PiliPlus/grpc/playurl.dart';
 import 'package:PiliPlus/http/browser_ua.dart';
 import 'package:PiliPlus/http/fav.dart';
 import 'package:PiliPlus/http/init.dart';
@@ -807,7 +808,20 @@ class VideoDetailController extends GetxController
     queryVideoUrl(fromReset: true);
   }
 
-  Future<LoadingState<PlayUrlModel>> _getVideoUrl(int quality) {
+  Future<LoadingState<PlayUrlModel>> _getVideoUrl(int quality) async {
+    // 4K 解锁：优先走 App gRPC playurl（服务端会下发 4K 流）
+    if (aid > 0 && Accounts.main.isLogin) {
+      final grpc = await GrpcPlayUrl.playView(
+        aid: aid,
+        cid: cid.value,
+        qn: quality,
+      );
+      if (grpc case Success(:final response)) {
+        // 确认拿到了流才采用，否则回退 Web 通道
+        if (response.dash?.video?.isNotEmpty == true) return grpc;
+      }
+    }
+    // 原有 Web 通道（回退）
     return VideoHttp.videoUrl(
       cid: cid.value,
       bvid: bvid,
